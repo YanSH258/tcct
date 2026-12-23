@@ -35,6 +35,31 @@ tcct sampling fps pool.extxyz -n 20 --descriptor soap --seed 42 -o soap
   后续最大化到已选集的最近距离，等距优先输入靠前者。不会重复选同一行；
   特征重复时仍按指定数量选取，可得到零距离。候选和描述符驻留内存，不建立全距离矩阵。
 
+## 分层采样 `tcct sampling stratified-fps`
+
+沿用上面的 features.csv，或将分组放入独立的等长 CSV。外部分组表严格按行对应，
+不按 ID 连接。NPY/轨迹输入必须提供 --metadata。多列用逗号分隔，如
+`--group phase,temperature`。分组值按去掉首尾空格后的字符串组合，不能缺失。
+
+```bash
+tcct sampling stratified-fps features.csv --group phase --columns x,y -n 2 -o balanced
+printf 'phase,quota\nA,1\nB,2\n' > quotas.csv
+tcct sampling stratified-fps features.csv --group phase --columns x,y -n 3 --allocation custom --quotas quotas.csv -o fixed
+```
+
+balanced 每组选择 1 行；fixed 分别选择 1、2 行。默认输出 stratified_results。
+与普通 FPS 共用特征、标准化和首点参数。先全局标准化（如启用），再按首次出现顺序
+逐组独立选点。group_statistics.csv 列出各组容量、实际配额和组内覆盖半径。
+选择记录中的距离与半径也只在该组内计算。未采样组半径为空。
+
+* 默认每组先留 1 行，可用 --min-per-group 调整，容量不足的组全部保留。
+  总预算不足时明确报错，允许跳过部分组时用 `--min-per-group 0`。
+* 剩余预算按原组大小的平方根（sqrt，默认）、等权（equal）或原组大小
+  （proportional）分配。满额组退出后重新分摊，最后按最大小数余数补齐，
+  并列按组首次出现顺序。纯比例分配可配合下限 0。
+* custom 配额文件须包含所有分组字段以及整数 quota，每组恰好一行，遵守容量与下限，
+  合计须等于 -n。配额即最终数量。
+
 ### 输出
 
 默认新建 sampling_results（可用 -o 更改，拒绝覆盖）。selected_indices.txt 按选择顺序

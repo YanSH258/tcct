@@ -34,6 +34,7 @@ from tcct.structure.convert import convert as structure_convert
 from tcct.structure.check_geometry import check_geometry
 from tcct.structure.symmetry_dedup import symmetry_dedup
 from tcct.sampling.fps import fps
+from tcct.sampling.stratified_fps import stratified_fps
 from tcct.vasp.outcar_to_deepmd import outcar_to_deepmd
 
 
@@ -213,6 +214,17 @@ GROUPS = (
             ("--reference", "已有参考集，可留空", "", False),
             ("--scale", "none/standard", "none", False),
             ("--output", "新输出目录", "sampling_results", False),
+        )),
+        CommandSpec("stratified-fps", stratified_fps, "分层分配配额并逐组采样", (
+            ("source", "输入 CSV/NPY/轨迹", "features.csv", False),
+            ("--number", "总采样数", "10", False),
+            ("--group", "分组列，逗号分隔", "phase", False),
+            ("--metadata", "分组 CSV，输入自带分组列可留空", "", False),
+            ("--columns", "CSV 特征列，逗号分隔或留空", "", False),
+            ("--allocation", "sqrt/equal/proportional/custom", "sqrt", False),
+            ("--quotas", "custom 配额 CSV，其他留空", "", False),
+            ("--descriptor", "auto/pairs/soap", "auto", False),
+            ("--output", "新输出目录", "stratified_results", False),
         )),
     )),
 )

@@ -149,7 +149,7 @@ tcct gpumd plot-nep-evaluation ./train
 | GPUMD     | train.xyz 准备与 NEP 结果分析          |
 | DPA4      | 结构优化、单点计算和 NEB               |
 | System    | 环境检查                               |
-| [Sampling](tcct/sampling/README.md) | 特征或轨迹的最远点采样，支持增量选择 |
+| [Sampling](tcct/sampling/README.md) | 特征或轨迹的最远点采样，支持增量选择和分层配额 |
 
 分类按输入对象确定：Structure 处理结构几何与占位；dpdata 处理带能量、
 力或位力的标注数据。ABACUS、CP2K 和 VASP 的原生计算结果需要检查日志、收敛和文件
