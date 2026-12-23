@@ -1,6 +1,6 @@
 # structure
 
-单个周期结构的轻量级格式转换。pymatgen 负责可靠展开 CIF 空间群，ASE/dpdata
+支持周期结构转换、几何检查和[构型去重](../../examples/symmetry_and_sampling.md)。pymatgen 负责展开 CIF 空间群，ASE/dpdata
 负责读取和输出 CIF、Extended XYZ、VASP POSCAR 或 ABACUS STRU。
 
 ## `tcct structure convert INPUT --to FORMAT`

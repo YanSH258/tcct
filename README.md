@@ -32,6 +32,8 @@ MD 模拟（GPUMD）
 - 从 ABACUS、CP2K 或 VASP 输出中收集标注，生成 DeepMD NPY；
 - 转换 extxyz、DeepMD、CP2K、ABACUS、VASP 等常用格式；
 - 在 CIF、Extended XYZ、POSCAR 之间转换，并生成 ABACUS STRU；
+- 按母结构识别对称等价的取代与空位构型，或按几何容差匹配晶体；
+- 从特征矩阵或轨迹执行 FPS、增量 FPS 和分层 FPS，见[合金示例](examples/symmetry_and_sampling.md)；
 - 统计、合并和检查训练数据中的重复结构；
 - 整理 GPUMD/NEP 训练数据并分析 NEP 训练结果；
 - 使用 DPA4 做结构优化、单点计算和 NEB；
@@ -163,7 +165,7 @@ tcct/
 │   ├── cli.py         # CLI 入口
 │   ├── menu.py        # 交互菜单
 │   ├── registry.py    # CLI 与菜单共用的命令注册表
-│   ├── abacus/ cp2k/ vasp/ deepmd/ dpdata/ dpa4/ gpumd/ structure/
+│   ├── abacus/ cp2k/ vasp/ deepmd/ dpdata/ dpa4/ gpumd/ structure/ sampling/
 │   └── common/        # 共用代码和画图样式
 ├── tests/             # 测试
 ├── examples/          # 使用例子
