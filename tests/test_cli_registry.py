@@ -50,6 +50,7 @@ def test_main_menu_order_and_descriptions():
         ("7", "GPUMD", "train.xyz 准备与 NEP 结果分析"),
         ("8", "DPA4", "结构优化、单点计算和 NEB"),
         ("9", "System", "环境检查"),
+        ("10", "Sampling", "特征矩阵与轨迹多样性采样"),
     ]
 
 
@@ -163,6 +164,7 @@ def test_match_direct_code():
     assert _match_direct_code("63") == ("6", 3)
     assert _match_direct_code("11") == ("1", 1)
     assert _match_direct_code("91") == ("9", 1)
+    assert _match_direct_code("101") == ("10", 1)
     assert _match_direct_code("66") is None  # DeepMD 只有 5 条命令
     assert _match_direct_code("6") is None
     assert _match_direct_code("ab") is None

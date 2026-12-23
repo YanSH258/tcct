@@ -32,6 +32,7 @@ plot = ["matplotlib>=3.5"]
 dpdata = ["dpdata>=0.2.18"]
 cp2k = ["dpdata>=0.2.18"]
 structure = ["ase>=3.23", "pymatgen>=2024.5"]
+soap = ["ase>=3.23", "dscribe>=2.1"]
 dev = ["pytest>=7"]
 dpa4 = ["ase>=3.23", "deepmd-kit>=3.1", "dftd3>=1.1"]
 all = [
@@ -39,6 +40,7 @@ all = [
     "dpdata>=0.2.18",
     "ase>=3.23",
     "pymatgen>=2024.5",
+    "dscribe>=2.1",
     "deepmd-kit>=3.1",
     "dftd3>=1.1",
 ]

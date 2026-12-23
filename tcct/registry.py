@@ -33,6 +33,7 @@ from tcct.gpumd.thermo import thermo
 from tcct.structure.convert import convert as structure_convert
 from tcct.structure.check_geometry import check_geometry
 from tcct.structure.symmetry_dedup import symmetry_dedup
+from tcct.sampling.fps import fps
 from tcct.vasp.outcar_to_deepmd import outcar_to_deepmd
 
 
@@ -202,5 +203,16 @@ GROUPS = (
     )),
     GroupSpec("9", "System", None, "环境检查", (
         CommandSpec("doctor", doctor, "检查安装和计算资源"),
+    )),
+    GroupSpec("10", "Sampling", "sampling", "特征矩阵与轨迹多样性采样", (
+        CommandSpec("fps", fps, "最远点采样，可提供参考集", (
+            ("source", "输入 CSV/NPY/轨迹", "features.csv", False),
+            ("--number", "采样数量", "10", False),
+            ("--columns", "CSV 特征列，逗号分隔或留空", "", False),
+            ("--descriptor", "auto/pairs/soap", "auto", False),
+            ("--reference", "已有参考集，可留空", "", False),
+            ("--scale", "none/standard", "none", False),
+            ("--output", "新输出目录", "sampling_results", False),
+        )),
     )),
 )

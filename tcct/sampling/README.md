@@ -1,0 +1,43 @@
+# Sampling
+
+## 最远点采样 `tcct sampling fps`
+
+在一个空目录中运行下列示例。输入每行一个候选，CSV 需要表头，NPY 为二维实数矩阵。
+默认使用全部数值特征，含 ID、能量标签等无关列时请显式选列。
+
+```bash
+printf 'id,phase,x,y\na,A,0,0\nb,A,1,0\nc,B,9,0\nd,B,10,0\n' > features.csv
+tcct sampling fps features.csv -n 2 --columns x,y -o basic
+printf 'x,y\n0,0\n' > train.csv
+tcct sampling fps features.csv -n 2 --columns x,y --reference train.csv -o extra
+```
+
+basic 选择行 0、3，extra 以已有的 (0,0) 为起点，选择 3、1（第二步并列取靠前行）。
+`--reference` 只提供初始覆盖，不导出参考行。参考和候选须使用相同格式和特征定义；
+CSV 按列名对齐，NPY 按列序对齐。用外部 SOAP、NEP、DeepMD 等特征时先得到每帧同维向量。
+`--structures pool.extxyz` 可供矩阵输入同步提取结构，按行对应，仅核对帧数。
+
+### 直接使用轨迹
+
+```bash
+tcct sampling fps pool.extxyz -n 20 --descriptor pairs --cutoff 5 --bins 50 -o pairs
+tcct sampling fps pool.extxyz -n 20 --descriptor soap --seed 42 -o soap
+```
+
+* 默认 auto 根据扩展名识别 CSV/NPY，其余按 ASE 结构读取。pairs 需安装
+  `pip install 'tcct[structure]'`。向量包括元素比例和各元素对的等宽距离直方图，
+  统计截断内有向邻居（含周期像），按原子数归一化。未做球壳体积归一化。
+* SOAP 另装 `pip install 'tcct[soap]'`，源码环境用 `uv sync --extra structure --extra soap`。
+  使用 DScribe，n_max=l_max=4，average=inner，默认 cutoff 为 5 Å。候选与参考共享
+  元素通道，SOAP 要求相同 PBC。描述符聚合会丢失局域细节，距离不代表势函数误差。
+* 欧氏距离，默认不缩放。`--scale standard` 用候选各列均值和总体标准差统一变换，
+  常数列除数为 1。默认首点离质心最远，`--seed` 指定随机首点，与参考集互斥。
+  后续最大化到已选集的最近距离，等距优先输入靠前者。不会重复选同一行；
+  特征重复时仍按指定数量选取，可得到零距离。候选和描述符驻留内存，不建立全距离矩阵。
+
+### 输出
+
+默认新建 sampling_results（可用 -o 更改，拒绝覆盖）。selected_indices.txt 按选择顺序
+列出从 0 开始的行号；selected.npy 保存缩放前的选中特征。有结构时另存 selected.extxyz。
+selection_order.csv 的 distance_before 是加入前的最近距离（无锚点的首点留空），
+radius_after 是加入后最大最近距离。summary.json 记录输入、参数和数量。

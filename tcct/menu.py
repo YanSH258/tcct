@@ -5,7 +5,7 @@
 
 交互体验：
 - 收集参数时可用 Tab 补全文件/目录名；
-- 主菜单支持两位数直达码（组号+命令号，如 63）和 r 重跑上一条命令。
+- 主菜单支持直达码（组号+命令号，如 63）和 r 重跑上一条命令。
 """
 
 import glob
@@ -63,7 +63,7 @@ def _print_main_menu() -> None:
             line += f"{entries[i + 1][0]}) {entries[i + 1][1]}"
         print(line)
     print(_RULE)
-    print(" h) 编号与脚本对照    两位数直达    r) 重跑    q/0) 退出")
+    print(" h) 编号与脚本对照    编号直达    r) 重跑    q/0) 退出")
     print(_RULE)
 
 
@@ -263,13 +263,14 @@ def _print_code_map() -> None:
 
 
 def _match_direct_code(choice: str):
-    """两位数直达码：组号+命令号（如 63 = 第 6 组的第 3 条命令）。"""
-    if len(choice) != 2 or choice[0] not in MENU or not choice[1].isdigit():
+    """组号+一位命令号，如 63、101。"""
+    group = choice[:-1]
+    if group not in MENU or not choice[-1].isdecimal():
         return None
-    index = int(choice[1])
-    commands = MENU[choice[0]][1]
+    index = int(choice[-1])
+    commands = MENU[group][1]
     if 1 <= index <= len(commands):
-        return choice[0], index
+        return group, index
     return None
 
 
