@@ -222,6 +222,8 @@ def _run_command(app, group: str, cmd: str, params: list):
                     args.extend(values)
                     display.extend(values)
                 elif name.startswith("--"):
+                    if value == "":
+                        continue
                     args.extend([name, value])
                     display.extend([name, value])
                 else:

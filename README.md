@@ -140,7 +140,7 @@ tcct gpumd plot-nep-evaluation ./train
 
 | 模块      | 用途                                   |
 | ----------- | ---------------------------------------- |
-| Structure | 单个结构文件转换                       |
+| [Structure](tcct/structure/README.md) | 格式转换、几何检查、对称等价构型识别 |
 | ABACUS    | XYZ 任务准备、计算检查、报告与数据提取 |
 | CP2K      | 计算检查与数据提取                     |
 | VASP      | OUTCAR 数据提取                        |
@@ -150,7 +150,7 @@ tcct gpumd plot-nep-evaluation ./train
 | DPA4      | 结构优化、单点计算和 NEB               |
 | System    | 环境检查                               |
 
-分类按输入对象确定：Structure 处理不含能量和力的单个周期结构；dpdata 处理带能量、
+分类按输入对象确定：Structure 处理结构几何与占位；dpdata 处理带能量、
 力或位力的标注数据。ABACUS、CP2K 和 VASP 的原生计算结果需要检查日志、收敛和文件
 完整性，因此数据提取命令保留在对应软件模块中；dpdata `convert` 只负责直接格式转换。
 

@@ -36,6 +36,32 @@ tcct structure convert frame.extxyz --to stru
 格式转换不会判断某套赝势是否适合具体研究。续接已有计算或机器学习数据时，应使用原项目
 完全相同的赝势文件；使用 `--json` 可记录文件名和 SHA-256。
 
+## `tcct structure symmetry-dedup SOURCE`
+
+安装 `pip install 'tcct[structure]'`。输入单帧、轨迹或目录。目录按文件名递归读取
+CIF、POSCAR、CONTCAR、.vasp、.xyz、.extxyz，自动排除指定母结构，可用
+`--pattern '**/*.cif'` 限定。所有输入须为三维周期有序晶体，元素身份明确。
+
+```bash
+tcct structure symmetry-dedup pool.xyz --parent parent.cif -o occupied
+tcct structure symmetry-dedup pool.xyz --parent parent.cif --mode geometry --merge-species Al,Ni -o merged
+tcct structure symmetry-dedup relaxed/ --mode structure --ltol 0.1 --stol 0.2 --angle-tol 3 -o relaxed_groups
+```
+
+* 默认 occupation 用母结构的空间群操作生成位点置换，保留元素身份。母结构须包含全部可占位点，
+  与候选共用晶胞基矢和原点。允许原子重排、跨周期、取代和空位。按周期最短距离映射，
+  无匹配、多义、位点冲突均终止并指出问题帧。空间群容差 `--symprec 0.001` Å，
+  映射半径 `--site-tol 0.1` Å。geometry 只合并指定元素的占位标签，母结构对称群不变。
+* structure 用 pymatgen StructureMatcher 逐个与各组首帧比对，首个匹配者优先。
+  不缩放体积、不化原胞、不扩胞。默认相对长度容差 0.2、按每原子平均体积立方根
+  归一化的距离容差 0.3、角容差 5°。近似分组可能依赖顺序，不能据此推断母构型身份。
+* 不考虑自旋、约束、外场或表面朝向，部分周期体系不支持。比较几何时请自行核实能量标签的适用性。
+
+默认新建 symmetry_results，拒绝覆盖。unique.extxyz 按组保留首帧，mapping.csv 的
+source/frame 对应输入，group 对应输出帧（均从 0 起），representative 标记首帧。
+input_count 为组内实际帧数，orbit_size 为母对称群产生的不同排布数（structure 下留空）。
+summary.json 记录参数与数量，基于母结构时 site_orbits.csv 还提供各位点的等价代表。
+
 ## `tcct structure check-geometry [INPUT]`
 
 只读检查 `d < ratio × (r_cov_i + r_cov_j)`，默认 ratio=0.7。沿用表面催化项目

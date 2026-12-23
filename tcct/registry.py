@@ -32,6 +32,7 @@ from tcct.gpumd.plot_nep_evaluation import plot_nep_evaluation
 from tcct.gpumd.thermo import thermo
 from tcct.structure.convert import convert as structure_convert
 from tcct.structure.check_geometry import check_geometry
+from tcct.structure.symmetry_dedup import symmetry_dedup
 from tcct.vasp.outcar_to_deepmd import outcar_to_deepmd
 
 
@@ -65,6 +66,13 @@ GROUPS = (
         CommandSpec("check-geometry", check_geometry, "按共价半径筛查过近原子（含周期像）", (
             ("input", "结构文件或目录", ".", False),
             ("--ratio", "共价半径比例", "0.7", False),
+        )),
+        CommandSpec("symmetry-dedup", symmetry_dedup, "识别对称等价占位或匹配晶体", (
+            ("source", "输入文件或目录", "pool.xyz", False),
+            ("--mode", "模式 occupation/geometry/structure", "occupation", False),
+            ("--parent", "母结构，structure 留空", "", False),
+            ("--merge-species", "仅 geometry 填写，如 Al,Ni", "", False),
+            ("--output", "新输出目录", "symmetry_results", False),
         )),
     )),
     GroupSpec("2", "ABACUS", "abacus", "输入准备、计算检查与数据提取", (
