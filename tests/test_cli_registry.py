@@ -160,6 +160,34 @@ def test_run_command_cancel_returns_none(monkeypatch):
     assert _run_command(app, "abacus", "report", _params("2", "report")) is None
 
 
+def test_tools_menu_keeps_software_shortcuts(monkeypatch, capsys):
+    captured, prompts = [], []
+    monkeypatch.setattr("tcct.menu._execute", _fake_execute(captured))
+    answers = ["1", "3", "relaxed/", "3", "", "", "10", "1", "f.npy", "2", "", "", "", "q"]
+    monkeypatch.setattr("builtins.input", _scripted_inputs(answers, prompts))
+    run_menu(app)
+    screen = capsys.readouterr().out
+    assert screen.index("按软件") < screen.index("ABACUS") < screen.index("通用工具") < screen.index("Sampling")
+    assert captured[0][0] == ["structure", "symmetry-dedup", "relaxed/", "--mode", "structure",
+                              "--output", "symmetry_results"]
+    assert captured[1][0] == ["sampling", "fps", "f.npy", "--number", "2", "--output", "sampling_results"]
+    assert not any("完整母结构" in p or "CSV 特征列" in p for p in prompts)
+
+
+def test_stratified_menu_custom_and_zero_values(monkeypatch):
+    captured = []
+    monkeypatch.setattr("tcct.menu._execute", _fake_execute(captured))
+    answers = ["102", "a.xyz", "4", "phase", "", "4", "", "2", "y", "0", "2", "0", "6", "", "q"]
+    monkeypatch.setattr("builtins.input", _scripted_inputs(answers, []))
+    run_menu(app)
+    assert captured[0][0] == [
+        "sampling", "stratified-fps", "a.xyz", "--number", "4", "--group", "phase",
+        "--metadata", "metadata.csv", "--allocation", "custom", "--quotas", "quotas.csv",
+        "--descriptor", "soap", "--min-per-group", "0", "--scale", "standard", "--seed", "0",
+        "--cutoff", "6", "--output", "stratified_results",
+    ]
+
+
 def test_match_direct_code():
     assert _match_direct_code("63") == ("6", 3)
     assert _match_direct_code("11") == ("1", 1)

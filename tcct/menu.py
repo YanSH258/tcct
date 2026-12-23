@@ -56,12 +56,18 @@ def _print_main_menu() -> None:
     print(_RULE)
     print(_center(f"TCCT v{__version__}  理论与计算化学工具箱", _MENU_WIDTH))
     print(_RULE)
-    entries = [(key, MENU[key][0]) for key in MENU] + [("0", "Exit")]
+    print(" 按软件")
+    entries = [(g.menu_key, g.display_name) for g in GROUPS if not g.tool_hint]
     for i in range(0, len(entries), 2):
         line = _pad(f" {entries[i][0]}) {entries[i][1]}", 32)
         if i + 1 < len(entries):
             line += f"{entries[i + 1][0]}) {entries[i + 1][1]}"
         print(line)
+    print(_RULE)
+    print(" 通用工具")
+    for g in GROUPS:
+        if g.tool_hint:
+            print(_pad(f" {g.menu_key}) {g.display_name}", 18) + g.tool_hint)
     print(_RULE)
     print(" h) 编号与脚本对照    编号直达    r) 重跑    q/0) 退出")
     print(_RULE)
@@ -140,13 +146,13 @@ def _set_path_completion(enabled: bool) -> None:
         readline.set_completer(None)
 
 
-def _prompt(text: str, default: str) -> str:
+def _prompt(text: str, default: str, *, allow_zero=False) -> str:
     """提示输入，回车取默认值；输入 q/0 返回 None 表示取消。"""
     try:
         value = input(f"  {text} [{default}]: ").strip()
     except EOFError:
         return None
-    if value.lower() in ("q", "0"):
+    if value.lower() == "q" or (value == "0" and not allow_zero):
         return None
     return value if value else default
 
@@ -188,6 +194,56 @@ def _execute(app, args: list, display: list) -> None:
     print(f"{'-' * 50}\n(退出码: {result.exit_code})")
 
 
+_CHOICES = {
+    "--mode": [("occupation", "按母结构占位，区分元素"), ("geometry", "合并指定元素再比较占位"),
+               ("structure", "匹配弛豫晶体，无需母结构")],
+    "--descriptor": [("pairs", "元素对距离直方图"), ("soap", "SOAP，需安装 soap 扩展")],
+    "--allocation": [("sqrt", "按组大小平方根"), ("equal", "等额"), ("proportional", "按组大小比例"),
+                     ("custom", "从 CSV 读取配额")],
+    "--scale": [("none", "不缩放"), ("standard", "按列标准化")],
+}
+
+
+def _tool_value(name, text, default, answers):
+    """Return an option value, an empty string to omit it, or None to cancel."""
+    suffix = Path(answers.get("source", "")).suffix.lower()
+    matrix = suffix in {".csv", ".npy"}
+    relaxed = answers.get("--mode") == "structure"
+    if name in {"--parent", "--site-tol", "--symprec"} and relaxed:
+        return ""
+    if name in {"--ltol", "--stol", "--angle-tol"} and not relaxed:
+        return ""
+    if name == "--merge-species" and answers.get("--mode") != "geometry":
+        return ""
+    if name == "--columns" and suffix != ".csv":
+        return ""
+    if name == "--metadata" and suffix != ".csv":
+        text, default = "与输入逐行对应的分组 CSV", "metadata.csv"
+    if name == "--quotas" and answers.get("--allocation") != "custom":
+        return ""
+    if name in {"--descriptor", "--cutoff", "--bins"} and matrix:
+        return ""
+    if name == "--structures" and not matrix:
+        return ""
+    if name == "--bins" and answers.get("--descriptor") != "pairs":
+        return ""
+    if name == "--seed" and answers.get("--reference"):
+        return ""
+    if name in _CHOICES:
+        choices = _CHOICES[name]
+        for i, (key, description) in enumerate(choices, 1):
+            print(f"    {i}) {key}  {description}")
+        options = {str(i): key for i, (key, _) in enumerate(choices, 1)}
+        while True:
+            value = _prompt(text + "（编号或名称）", default)
+            if value is None or value in options.values():
+                return value
+            if value in options:
+                return options[value]
+            print("  请从上面的选项中选择。")
+    return _prompt(text, default, allow_zero=name in {"--seed", "--min-per-group"})
+
+
 def _run_command(app, group: str, cmd: str, params: list):
     """逐个收集参数，打印等价命令行，再复用 typer app 执行。
 
@@ -195,10 +251,20 @@ def _run_command(app, group: str, cmd: str, params: list):
     """
     args = [group, cmd] if group else [cmd]
     display = ["tcct", group, cmd] if group else ["tcct", cmd]
+    answers = {}
+    advanced = True
     _set_path_completion(True)
     try:
         for name, text, default, is_flag in params:
-            if not is_flag and default == ".":
+            if group == "sampling" or (group, cmd) == ("structure", "symmetry-dedup"):
+                if not advanced and name != "--output":
+                    continue
+                value = _tool_value(name, text, default, answers)
+                if name == "@advanced" and value is not None:
+                    advanced = value.lower() in ("y", "yes")
+                    continue
+                answers[name] = value
+            elif not is_flag and default == ".":
                 # 约定大于配置：启动目录即计算目录，不再询问（GPUMDkit 式约定）
                 value = default
             elif group == "dpdata" and cmd == "convert" and name in {"--from", "--to"}:

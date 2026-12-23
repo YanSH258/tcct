@@ -56,6 +56,7 @@ class GroupSpec:
     cli_name: Optional[str]
     cli_help: str
     commands: Tuple[CommandSpec, ...]
+    tool_hint: str = ""
 
 
 GROUPS = (
@@ -71,12 +72,19 @@ GROUPS = (
         )),
         CommandSpec("symmetry-dedup", symmetry_dedup, "识别对称等价占位或匹配晶体", (
             ("source", "输入文件或目录", "pool.xyz", False),
-            ("--mode", "模式 occupation/geometry/structure", "occupation", False),
-            ("--parent", "母结构，structure 留空", "", False),
-            ("--merge-species", "仅 geometry 填写，如 Al,Ni", "", False),
+            ("--mode", "匹配模式", "occupation", False),
+            ("--parent", "完整母结构", "parent.cif", False),
+            ("--merge-species", "合并的元素，逗号分隔，如 Al,Ni", "", False),
+            ("@advanced", "调整匹配容差或文件范围 (y/n)", "n", False),
+            ("--pattern", "目录 glob，留空自动识别", "", False),
+            ("--symprec", "空间群容差 Å", "0.001", False),
+            ("--site-tol", "位点匹配半径 Å", "0.1", False),
+            ("--ltol", "晶格长度相对容差", "0.2", False),
+            ("--stol", "归一化距离容差", "0.3", False),
+            ("--angle-tol", "晶格角容差 °", "5", False),
             ("--output", "新输出目录", "symmetry_results", False),
         )),
-    )),
+    ), tool_hint="结构转换、几何检查、对称去重"),
     GroupSpec("2", "ABACUS", "abacus", "输入准备、计算检查与数据提取", (
         CommandSpec("prepare-from-xyz", prepare_from_xyz, "将多个 XYZ 帧准备为 ABACUS 任务", (
             ("source", "多帧 Extended XYZ 或 XYZ 目录", "structures.xyz", False),
@@ -204,15 +212,20 @@ GROUPS = (
     )),
     GroupSpec("9", "System", None, "环境检查", (
         CommandSpec("doctor", doctor, "检查安装和计算资源"),
-    )),
+    ), tool_hint="环境检查"),
     GroupSpec("10", "Sampling", "sampling", "特征矩阵与轨迹多样性采样", (
         CommandSpec("fps", fps, "最远点采样，可提供参考集", (
             ("source", "输入 CSV/NPY/轨迹", "features.csv", False),
             ("--number", "采样数量", "10", False),
             ("--columns", "CSV 特征列，逗号分隔或留空", "", False),
-            ("--descriptor", "auto/pairs/soap", "auto", False),
+            ("--descriptor", "轨迹描述符", "pairs", False),
             ("--reference", "已有参考集，可留空", "", False),
-            ("--scale", "none/standard", "none", False),
+            ("@advanced", "调整采样参数或关联轨迹 (y/n)", "n", False),
+            ("--structures", "按行对齐的轨迹，可留空", "", False),
+            ("--scale", "特征缩放", "none", False),
+            ("--seed", "随机首点种子，留空取离质心最远点", "", False),
+            ("--cutoff", "截断半径 Å", "5", False),
+            ("--bins", "每种元素对分箱数", "50", False),
             ("--output", "新输出目录", "sampling_results", False),
         )),
         CommandSpec("stratified-fps", stratified_fps, "分层分配配额并逐组采样", (
@@ -221,10 +234,17 @@ GROUPS = (
             ("--group", "分组列，逗号分隔", "phase", False),
             ("--metadata", "分组 CSV，输入自带分组列可留空", "", False),
             ("--columns", "CSV 特征列，逗号分隔或留空", "", False),
-            ("--allocation", "sqrt/equal/proportional/custom", "sqrt", False),
-            ("--quotas", "custom 配额 CSV，其他留空", "", False),
-            ("--descriptor", "auto/pairs/soap", "auto", False),
+            ("--allocation", "分组配额", "sqrt", False),
+            ("--quotas", "各组配额 CSV", "quotas.csv", False),
+            ("--descriptor", "轨迹描述符", "pairs", False),
+            ("@advanced", "调整采样参数或关联轨迹 (y/n)", "n", False),
+            ("--min-per-group", "每组下限，允许跳组填 0", "1", False),
+            ("--structures", "按行对齐的轨迹，可留空", "", False),
+            ("--scale", "特征缩放", "none", False),
+            ("--seed", "随机首点种子，留空取离质心最远点", "", False),
+            ("--cutoff", "截断半径 Å", "5", False),
+            ("--bins", "每种元素对分箱数", "50", False),
             ("--output", "新输出目录", "stratified_results", False),
         )),
-    )),
+    ), tool_hint="FPS、分层 FPS、增量采样"),
 )
