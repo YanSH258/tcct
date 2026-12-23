@@ -56,18 +56,12 @@ def _print_main_menu() -> None:
     print(_RULE)
     print(_center(f"TCCT v{__version__}  理论与计算化学工具箱", _MENU_WIDTH))
     print(_RULE)
-    print(" 按软件")
-    entries = [(g.menu_key, g.display_name) for g in GROUPS if not g.tool_hint]
+    entries = [(key, name) for key, (name, _) in MENU.items()] + [("0", "Exit")]
     for i in range(0, len(entries), 2):
         line = _pad(f" {entries[i][0]}) {entries[i][1]}", 32)
         if i + 1 < len(entries):
             line += f"{entries[i + 1][0]}) {entries[i + 1][1]}"
         print(line)
-    print(_RULE)
-    print(" 通用工具")
-    for g in GROUPS:
-        if g.tool_hint:
-            print(_pad(f" {g.menu_key}) {g.display_name}", 18) + g.tool_hint)
     print(_RULE)
     print(" h) 编号与脚本对照    编号直达    r) 重跑    q/0) 退出")
     print(_RULE)
@@ -78,29 +72,21 @@ def _print_submenu(choice: str) -> None:
     print(_RULE)
     print(f" [{choice}] {name}  {_GROUP_HELP[choice]}")
     print(_RULE)
-    name_width = max((_width(cmd) for cmd, _, _ in commands), default=0)
-    for i, (cmd, desc, _) in enumerate(commands, 1):
-        print(f" {_pad(f'{i}) {cmd}', name_width + 5)} {desc}")
+    name_width = max((_width(cmd.name) for _, cmd in commands), default=0)
+    for i, (_, cmd) in enumerate(commands, 1):
+        print(f" {_pad(f'{i}) {cmd.name}', name_width + 5)} {cmd.menu_description}")
     print(" 0) 返回")
     print(_RULE)
 
-# 菜单与 CLI 使用同一份注册表，避免新增命令时只更新其中一处。
-MENU = {
-    group.menu_key: (
-        group.display_name,
-        [
-            (
-                command.name,
-                command.menu_description,
-                list(command.menu_parameters),
-            )
-            for command in group.commands
-        ],
-    )
-    for group in GROUPS
-}
-_GROUP_NAME = {group.menu_key: group.cli_name or "" for group in GROUPS}
-_GROUP_HELP = {group.menu_key: group.cli_help for group in GROUPS}
+# 多个 CLI 组可共用一个菜单。每条命令保留自己的 CLI 路由。
+MENU = {}
+_GROUP_HELP = {}
+for group in GROUPS:
+    name, commands = MENU.setdefault(group.menu_key, (group.display_name, []))
+    if name != group.display_name:
+        raise ValueError(f"菜单编号冲突: {group.menu_key}")
+    commands.extend((group.cli_name or "", command) for command in group.commands)
+    _GROUP_HELP[group.menu_key] = "；".join(filter(None, (_GROUP_HELP.get(group.menu_key), group.cli_help)))
 
 DPDATA_INPUT_FORMATS = (
     "deepmd/npy",
@@ -320,16 +306,17 @@ def _print_code_map() -> None:
     print(_RULE)
     print(" 编号与脚本对照（直达码 = 组号+命令号）")
     print(_RULE)
-    for group in GROUPS:
-        print(f"  [{group.menu_key}] {group.display_name}")
-        for i, command in enumerate(group.commands, 1):
-            print(f"    {group.menu_key}{i}) {command.name:24s} {command.menu_description}")
+    for key, (name, commands) in MENU.items():
+        print(f"  [{key}] {name}")
+        for i, (_, command) in enumerate(commands, 1):
+            print(f"    {key}{i}) {command.name:24s} {command.menu_description}")
             print(f"        {_script_path(command.callback)}")
     print(_RULE)
 
 
 def _match_direct_code(choice: str):
-    """组号+一位命令号，如 63、101。"""
+    """组号+一位命令号，兼容原 Sampling 直达码。"""
+    choice = {"101": "14", "102": "15"}.get(choice, choice)
     group = choice[:-1]
     if group not in MENU or not choice[-1].isdecimal():
         return None
@@ -340,12 +327,14 @@ def _match_direct_code(choice: str):
     return None
 
 
-def _collect_and_run(app, choice: str, cmd: str, params: list):
+def _collect_and_run(app, choice: str, index: int):
     name = MENU[choice][0]
+    route, command = MENU[choice][1][index - 1]
+    cmd, params = command.name, list(command.menu_parameters)
     # 默认为 "." 的参数不询问；全部参数都可跳过时不再打印参数收集头
     if any(is_flag or default != "." for _, _, default, is_flag in params):
         print(f"\n[{name} -> {cmd}] 请依次输入参数（回车使用默认值，q 取消）:")
-    return _run_command(app, _GROUP_NAME[choice], cmd, params)
+    return _run_command(app, route, cmd, params)
 
 
 def run_menu(app) -> None:
@@ -381,8 +370,7 @@ def run_menu(app) -> None:
 
         if direct is not None:
             key, index = direct
-            cmd, _, params = MENU[key][1][index - 1]
-            result = _collect_and_run(app, key, cmd, params)
+            result = _collect_and_run(app, key, index)
             if result is not None:
                 last_invocation = result
             print()
@@ -402,8 +390,7 @@ def run_menu(app) -> None:
             print("无效选择。\n")
             continue
 
-        cmd, _, params = commands[int(cidx) - 1]
-        result = _collect_and_run(app, choice, cmd, params)
+        result = _collect_and_run(app, choice, int(cidx))
         if result is not None:
             last_invocation = result
         print()

@@ -29,9 +29,9 @@ def _scripted_inputs(answers, prompts):
 
 
 def _params(group_key, cmd_name):
-    for cmd, _, params in MENU[group_key][1]:
-        if cmd == cmd_name:
-            return params
+    for _, cmd in MENU[group_key][1]:
+        if cmd.name == cmd_name:
+            return list(cmd.menu_parameters)
     raise AssertionError(f"menu command not found: {cmd_name}")
 
 
@@ -40,8 +40,15 @@ def _fake_execute(captured):
 
 
 def test_main_menu_order_and_descriptions():
+    assert [(k, name) for k, (name, _) in MENU.items()] == [
+        ("1", "Tools"), ("2", "ABACUS"), ("3", "CP2K"), ("4", "VASP"), ("5", "dpdata"),
+        ("6", "DeepMD"), ("7", "GPUMD"), ("8", "DPA4"), ("9", "System"),
+    ]
+    assert [cmd.name for _, cmd in MENU["1"][1]] == [
+        "convert", "check-geometry", "symmetry-dedup", "fps", "stratified-fps",
+    ]
     assert [(group.menu_key, group.display_name, group.cli_help) for group in GROUPS] == [
-        ("1", "Structure", "结构转换与几何检查"),
+        ("1", "Tools", "结构转换、几何检查与对称去重"),
         ("2", "ABACUS", "输入准备、计算检查与数据提取"),
         ("3", "CP2K", "计算检查与数据提取"),
         ("4", "VASP", "OUTCAR 数据提取"),
@@ -50,7 +57,7 @@ def test_main_menu_order_and_descriptions():
         ("7", "GPUMD", "train.xyz 准备与 NEP 结果分析"),
         ("8", "DPA4", "结构优化、单点计算和 NEB"),
         ("9", "System", "环境检查"),
-        ("10", "Sampling", "特征矩阵与轨迹多样性采样"),
+        ("1", "Tools", "特征矩阵与轨迹多样性采样"),
     ]
 
 
@@ -77,7 +84,7 @@ def test_registry_matches_cli_and_menu():
     assert set(root.commands) == expected_root
 
     for group in GROUPS:
-        menu_commands = {entry[0] for entry in MENU[group.menu_key][1]}
+        menu_commands = {cmd.name for route, cmd in MENU[group.menu_key][1] if route == (group.cli_name or "")}
         expected_commands = {command.name for command in group.commands}
         assert menu_commands == expected_commands
         if group.cli_name is not None:
@@ -163,11 +170,12 @@ def test_run_command_cancel_returns_none(monkeypatch):
 def test_tools_menu_keeps_software_shortcuts(monkeypatch, capsys):
     captured, prompts = [], []
     monkeypatch.setattr("tcct.menu._execute", _fake_execute(captured))
-    answers = ["1", "3", "relaxed/", "3", "", "", "10", "1", "f.npy", "2", "", "", "", "q"]
+    answers = ["1", "3", "relaxed/", "3", "", "", "1", "4", "f.npy", "2", "", "", "", "q"]
     monkeypatch.setattr("builtins.input", _scripted_inputs(answers, prompts))
     run_menu(app)
     screen = capsys.readouterr().out
-    assert screen.index("按软件") < screen.index("ABACUS") < screen.index("通用工具") < screen.index("Sampling")
+    assert screen.index("1) Tools") < screen.index("2) ABACUS") < screen.index("9) System")
+    assert "10) Sampling" not in screen and "4) fps" in screen
     assert captured[0][0] == ["structure", "symmetry-dedup", "relaxed/", "--mode", "structure",
                               "--output", "symmetry_results"]
     assert captured[1][0] == ["sampling", "fps", "f.npy", "--number", "2", "--output", "sampling_results"]
@@ -177,7 +185,7 @@ def test_tools_menu_keeps_software_shortcuts(monkeypatch, capsys):
 def test_stratified_menu_custom_and_zero_values(monkeypatch):
     captured = []
     monkeypatch.setattr("tcct.menu._execute", _fake_execute(captured))
-    answers = ["102", "a.xyz", "4", "phase", "", "4", "", "2", "y", "0", "2", "0", "6", "", "q"]
+    answers = ["15", "a.xyz", "4", "phase", "", "4", "", "2", "y", "0", "2", "0", "6", "", "q"]
     monkeypatch.setattr("builtins.input", _scripted_inputs(answers, []))
     run_menu(app)
     assert captured[0][0] == [
@@ -192,7 +200,8 @@ def test_match_direct_code():
     assert _match_direct_code("63") == ("6", 3)
     assert _match_direct_code("11") == ("1", 1)
     assert _match_direct_code("91") == ("9", 1)
-    assert _match_direct_code("101") == ("10", 1)
+    assert _match_direct_code("101") == _match_direct_code("14") == ("1", 4)
+    assert _match_direct_code("102") == _match_direct_code("15") == ("1", 5)
     assert _match_direct_code("66") is None  # DeepMD 只有 5 条命令
     assert _match_direct_code("6") is None
     assert _match_direct_code("ab") is None
@@ -221,6 +230,8 @@ def test_run_menu_code_map_lists_numbers_and_scripts(monkeypatch, capsys):
     run_menu(app)
     out = capsys.readouterr().out
     assert "编号与脚本对照" in out
+    assert out.count("[1] Tools") == 1
+    assert "14) fps" in out and "15) stratified-fps" in out
     assert "25" in out  # 直达码：ABACUS 第 5 条 check-relax
     assert "tcct/abacus/check_relax.py" in out
     assert "tcct/tcct/" not in out  # 防止包目录重复前缀

@@ -4,7 +4,8 @@
 
 - `tcct structure symmetry-dedup` 支持母结构占位、指定元素合并和近似晶体匹配。
 - `tcct sampling fps` 与 `stratified-fps` 支持 CSV、NPY、轨迹、元素对直方图和可选 SOAP。
-  普通 FPS 可指定参考集，分层 FPS 支持多列分组和四种配额。菜单直达码为 101、102。
+  普通 FPS 可指定参考集，分层 FPS 支持多列分组和四种配额。
+- 交互菜单将结构和采样合并到 1 Tools，直达码 11–15，保留软件编号和旧采样快捷码。
 
 - `tcct structure check-geometry`：共价半径比例筛查单帧、多帧或目录，
   包含周期自身镜像，输出 JSON，不修改输入。

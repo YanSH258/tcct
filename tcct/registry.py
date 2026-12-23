@@ -56,11 +56,10 @@ class GroupSpec:
     cli_name: Optional[str]
     cli_help: str
     commands: Tuple[CommandSpec, ...]
-    tool_hint: str = ""
 
 
 GROUPS = (
-    GroupSpec("1", "Structure", "structure", "结构转换与几何检查", (
+    GroupSpec("1", "Tools", "structure", "结构转换、几何检查与对称去重", (
         CommandSpec("convert", structure_convert, "CIF/POSCAR/STRU/XYZ 相互转换", (
             ("input", "输入 CIF / POSCAR / Extended XYZ", "structure.cif", False),
             ("--to", "目标格式 (cif/xyz/poscar/stru)", "xyz", False),
@@ -84,7 +83,7 @@ GROUPS = (
             ("--angle-tol", "晶格角容差 °", "5", False),
             ("--output", "新输出目录", "symmetry_results", False),
         )),
-    ), tool_hint="结构转换、几何检查、对称去重"),
+    )),
     GroupSpec("2", "ABACUS", "abacus", "输入准备、计算检查与数据提取", (
         CommandSpec("prepare-from-xyz", prepare_from_xyz, "将多个 XYZ 帧准备为 ABACUS 任务", (
             ("source", "多帧 Extended XYZ 或 XYZ 目录", "structures.xyz", False),
@@ -212,8 +211,8 @@ GROUPS = (
     )),
     GroupSpec("9", "System", None, "环境检查", (
         CommandSpec("doctor", doctor, "检查安装和计算资源"),
-    ), tool_hint="环境检查"),
-    GroupSpec("10", "Sampling", "sampling", "特征矩阵与轨迹多样性采样", (
+    )),
+    GroupSpec("1", "Tools", "sampling", "特征矩阵与轨迹多样性采样", (
         CommandSpec("fps", fps, "最远点采样，可提供参考集", (
             ("source", "输入 CSV/NPY/轨迹", "features.csv", False),
             ("--number", "采样数量", "10", False),
@@ -246,5 +245,5 @@ GROUPS = (
             ("--bins", "每种元素对分箱数", "50", False),
             ("--output", "新输出目录", "stratified_results", False),
         )),
-    ), tool_hint="FPS、分层 FPS、增量采样"),
+    )),
 )
